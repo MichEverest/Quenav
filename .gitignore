@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Temporales del guardado atómico de la config
+*.json.tmp
+*.tmp
+
+# Claude / Claude Code (nunca se suben)
+.claude/
+.claude*
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+**/CLAUDE.local.md
+.mcp.json
+
+# Editores y sistema
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

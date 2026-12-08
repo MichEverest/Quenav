@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Quenav
+Comment=Floating liquid-glass dock
+Exec=@EXEC@
+Icon=quenav
+Terminal=false
+Categories=Utility;
+StartupNotify=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=3
