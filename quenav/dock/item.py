@@ -3,17 +3,15 @@ from ..render.style import FALLBACK_ACCENT
 
 
 class DockItem:
-    """One icon on the dock and its animation state."""
-
     def __init__(self, key, entry, animator):
         self.key = key
         self.entry = entry
         self.windows = []
-        self.window_icon = None   # pixbuf from the WM, used when the entry has no icon
+        self.window_icon = None
         self.surface = None
         self.color = FALLBACK_ACCENT
-        self.float_x = None       # absolute x while being dragged
-        self.x = animator.tween()         # slot offset from the panel's left edge
+        self.float_x = None
+        self.x = animator.tween()
         self.hover = animator.tween()
         self.running = animator.tween()
         self.appear = animator.tween()

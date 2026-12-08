@@ -1,13 +1,10 @@
-"""Which icons the dock shows, in which order, and pin/reorder persistence."""
 from ..apps.desktop import guess_entry
 from .item import DockItem
 
-GUEST_PREFIX = "run:"  # key prefix for running apps that are not in the config
+GUEST_PREFIX = "run:"
 
 
 class _GroupMatcher:
-    """Hands each running window group to at most one dock item."""
-
     def __init__(self, groups):
         self._free = dict(groups)
 
@@ -25,9 +22,7 @@ class DockModel:
         self.tracker = tracker
         self.animator = animator
         self.items = []
-        self._arrival = []  # keys of unpinned running items, in order of first appearance
-
-    # ---- building the item list
+        self._arrival = []
 
     def refresh(self):
         matcher = _GroupMatcher(self.tracker.groups())
@@ -62,8 +57,6 @@ class DockModel:
         self._arrival += [it.key for it in running if it.key not in self._arrival]
         return sorted(running, key=lambda it: self._arrival.index(it.key))
 
-    # ---- user actions
-
     def split(self):
         return [it for it in self.items if it.pinned], [it for it in self.items if not it.pinned]
 
@@ -71,14 +64,12 @@ class DockModel:
         entry = self._adopt(item.entry)
         item.entry, item.key = entry, entry.id
         entry.pinned = pinned
-        if pinned:  # newly pinned apps go to the end of the pinned group
+        if pinned:
             self.config.set_pinned_order([a.id for a in self.config.pinned() if a is not entry] + [entry.id])
         self.config.save()
         return self.refresh()
 
     def _adopt(self, entry):
-        """The config's own entry for `entry`, adding it if it is new. A guessed
-        entry that collides with a known id teaches that one its window classes."""
         existing = self.config.get(entry.id)
         if existing is None:
             self.config.apps.append(entry)

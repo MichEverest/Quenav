@@ -1,4 +1,3 @@
-"""Draws one dock frame: shadow, glass panel, icons, indicators, tooltips."""
 import cairo
 
 from ..core.geometry import Rect, panel_shape, rounded_rect
@@ -27,8 +26,6 @@ class DockPainter:
         self._use_backdrop = self.tooltips.use_backdrop = value
 
     def warmup_jobs(self, items):
-        """Small jobs that fill every cache the next reveal will need: run them
-        in idle time, one at a time, and no frame ever pays for them."""
         rest = self.layout.rest_panel_rect()
         backdrop = self.backdrop if self._use_backdrop else None
         yield lambda: self.shadow.prepare(rest.w)
@@ -49,7 +46,6 @@ class DockPainter:
         self.glass.paint(cr, shape, rect, self.backdrop if self._use_backdrop else None,
                          self.layout.crest(), headroom=self.s.bulge_amplitude + 1,
                          static=self.layout.at_rest)
-        # The dragged icon (float_x set) is painted last, above the others.
         for item in sorted(items, key=lambda it: it.float_x is not None):
             self._paint_item(cr, item)
         if tooltips:
@@ -73,8 +69,6 @@ class DockPainter:
         cr.get_source().set_filter(cairo.FILTER_GOOD)
         cr.paint_with_alpha(min(1.0, scale))
         if item.hover.value > 0.001:
-            # brightness(1.18): adding 18% of the icon onto itself scales each
-            # opaque pixel's RGB by 1.18 (the ADD operator clamps).
             cr.set_operator(cairo.OPERATOR_ADD)
             cr.paint_with_alpha(st.HOVER_BRIGHTNESS * item.hover.value)
         cr.restore()

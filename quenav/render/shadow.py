@@ -1,12 +1,3 @@
-"""Soft drop shadow for a rounded rect of any width.
-
-The blur is computed once, for a narrow panel, and a full-resolution shadow
-for the current width is assembled from three slices (left cap, stretched
-middle column, right cap). That assembled shadow already has the panel's
-shape cut out of it, so each frame is a single untransformed mask, with no
-clip to rasterize: the panel is translucent and must not be darkened from
-below.
-"""
 import cairo
 
 from ..core.geometry import Rect, rounded_rect
@@ -42,7 +33,7 @@ class Shadow:
         self.full_w = self.w0 + 2 * self.pad
         self.surf = self._blurred_rect()
         self.col = self._middle_column()
-        self._cache = (None, None)  # (width, assembled A8 surface)
+        self._cache = (None, None)
 
     def _blurred_rect(self):
         sw, sh = self.full_w // DOWNSCALE, (self.h + 2 * self.pad) // DOWNSCALE
@@ -53,7 +44,6 @@ class Shadow:
         cr.fill()
         surf.flush()
         data = bytearray(surf.get_data())
-        # A CSS blur of N px is a gaussian of sigma N/2.
         sigma = self.style.blur / 2 / DOWNSCALE
         box_blur(data, sw, sh, surf.get_stride(), 1, radius=max(1, round(sigma)))
         surf.get_data()[:] = data
@@ -70,7 +60,6 @@ class Shadow:
         return col
 
     def _assemble(self, w):
-        """Full-size shadow for a panel `w` wide, panel shape cut out."""
         pad, ds, half = self.pad, DOWNSCALE, self.full_w / 2
         total_w, total_h = int(w) + 2 * pad, self.h + 2 * pad
         surf = cairo.ImageSurface(cairo.FORMAT_A8, total_w, total_h)
@@ -94,5 +83,4 @@ class Shadow:
     def paint(self, cr, rect):
         self.prepare(rect.w)
         cr.set_source_rgba(0, 0, 0, self.style.alpha)
-        # Whole-pixel offsets keep pixman on its untransformed fast path.
         cr.mask_surface(self._cache[1], round(rect.x - self.pad), round(rect.y + self.style.offset_y - self.pad))

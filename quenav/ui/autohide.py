@@ -1,4 +1,3 @@
-"""When to reveal and conceal the dock. One strategy per display server."""
 import cairo
 from gi.repository import GLib
 
@@ -6,24 +5,10 @@ from ..system.display import pointer_position
 
 
 class PointerZoneAutoHide:
-    """X11: reveal while the pointer is within `reveal_distance` of the bottom
-    edge, anywhere on the monitor.
-
-    Motion events only arrive over our own input region, which is empty while
-    hidden, so the global pointer is sampled. The rate adapts: every frame
-    (~60 Hz) while the dock is hidden and the pointer is near the bottom, so
-    it reacts at once; 20 Hz while shown; 10 Hz elsewhere. Each sample is one cheap query; nothing is redrawn
-    unless the reveal state changes.
-
-    On the way in, the pointer crosses a "warm" band above the reveal zone;
-    there the dock is asked to prepare (capture its backdrop) while it is still
-    hidden, so revealing never has to stop and capture.
-    """
-
-    FAST_MS = 16    # hidden, pointer approaching: reveal latency matters
-    SHOWN_MS = 50   # shown: only leaving the zone has to be noticed
-    SLOW_MS = 100   # pointer far away
-    WARM_BAND = 250  # px above the reveal zone
+    FAST_MS = 16
+    SHOWN_MS = 50
+    SLOW_MS = 100
+    WARM_BAND = 250
 
     def __init__(self, dock):
         self.dock = dock
@@ -31,7 +16,7 @@ class PointerZoneAutoHide:
         self._schedule(self.SLOW_MS)
 
     def hidden_region(self):
-        return cairo.Region()  # fully click-through while hidden
+        return cairo.Region()
 
     def pointer_entered(self):
         pass
@@ -44,8 +29,6 @@ class PointerZoneAutoHide:
         GLib.timeout_add(interval, self._poll)
 
     def _distance(self, x, y):
-        """Pixels from the pointer up to the monitor's bottom edge, or None
-        when the pointer is on another monitor."""
         g = self.dock.monitor_geometry
         bottom = g.y + g.height
         return bottom - y if g.x <= x < g.x + g.width and g.y <= y < bottom else None
@@ -69,10 +52,6 @@ class PointerZoneAutoHide:
 
 
 class EdgeStripAutoHide:
-    """Wayland: there is no global pointer position, so while hidden we keep a
-    2px input strip at the screen edge and reveal when the pointer touches it;
-    we conceal shortly after the pointer leaves the dock."""
-
     STRIP = 2
     LEAVE_DELAY_MS = 450
 

@@ -31,8 +31,6 @@ def _launch_command(command):
 
 
 def launch(entry):
-    """An explicit command wins; otherwise go through the .desktop file, which
-    gives startup notification and the right environment."""
     if entry.command:
         return _launch_command(entry.command)
     return bool(entry.desktop) and _launch_desktop(entry.desktop)

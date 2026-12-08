@@ -1,9 +1,3 @@
-"""Running-app detection and window actions.
-
-Wnck is preferred: event-driven (no polling), and it can activate, minimize
-and close windows. It only works on X11. Without it we poll `wmctrl` every
-couple of seconds, which can activate and close windows but not minimize.
-"""
 import os
 import shutil
 import subprocess
@@ -19,12 +13,10 @@ except (ValueError, ImportError):
 
 
 class AppWindows:
-    """The windows of one running app, grouped by WM class."""
-
     def __init__(self, key, name=None, icon=None):
         self.key = key
         self.name = name or key
-        self.icon = icon  # GdkPixbuf or None
+        self.icon = icon
         self.keys = {key}
         self.windows = []
         self.pids = []
@@ -40,8 +32,6 @@ class AppWindows:
 
 
 class NullTracker:
-    """No window information available (e.g. Wayland without extensions)."""
-
     def __init__(self, on_change):
         self.on_change = on_change
 
@@ -64,7 +54,7 @@ class WnckTracker(NullTracker):
 
     def __init__(self, on_change):
         super().__init__(on_change)
-        Wnck.set_client_type(Wnck.ClientType.PAGER)  # our activate() requests get honoured
+        Wnck.set_client_type(Wnck.ClientType.PAGER)
         Wnck.set_default_icon_size(96)
         self.screen = Wnck.Screen.get_default()
         if self.screen is None:
@@ -83,7 +73,6 @@ class WnckTracker(NullTracker):
         window.connect("state-changed", self._changed)
 
     def _changed(self, *_):
-        # Apps map several windows at once; fold the burst into one update.
         if not self._pending:
             self._pending = GLib.timeout_add(60, self._flush)
 
@@ -119,14 +108,13 @@ class WnckTracker(NullTracker):
         return self.screen.get_active_window() in windows
 
     def toggle(self, windows, timestamp):
-        """Minimize if the app is focused, otherwise raise its topmost window."""
         if not windows:
             return
         if self.is_active(windows):
             for w in windows:
                 w.minimize()
             return
-        top = windows[-1]  # stacked bottom→top
+        top = windows[-1]
         workspace = top.get_workspace()
         if workspace is not None and workspace != self.screen.get_active_workspace():
             workspace.activate(timestamp)
@@ -149,7 +137,6 @@ class WmctrlTracker(NullTracker):
 
     @staticmethod
     def _list():
-        """[(window id, pid, WM_CLASS)] from `wmctrl -lpx`, sticky windows skipped."""
         try:
             out = subprocess.run(["wmctrl", "-lpx"], capture_output=True, text=True, timeout=2).stdout
         except (OSError, subprocess.TimeoutExpired):

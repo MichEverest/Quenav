@@ -1,4 +1,3 @@
-"""Panel shape math. No GTK here, only cairo paths, so it is unit-testable."""
 import math
 from dataclasses import dataclass
 
@@ -31,13 +30,6 @@ class Rect:
 
 
 def bulge(x, cursor_x, amplitude, sigma):
-    """Upward displacement of the top edge at horizontal position x.
-
-    A gaussian centred on the cursor: `amplitude` is the peak height in px and
-    `sigma` its spread. sigma≈44 makes a crest ~100px wide at half height,
-    about two icons, so it reads as one drop of water rather than a bump per
-    icon.
-    """
     if amplitude <= 0.0 or cursor_x is None:
         return 0.0
     d = x - cursor_x
@@ -51,8 +43,6 @@ def top_edge_points(rect, r, lift, segments):
 
 
 def _catmull_rom(cr, pts):
-    """Smooth curve through pts. With ~28 samples on a wide panel, straight
-    segments would show facets on the crest."""
     n = len(pts)
     for i in range(n - 1):
         p0, p1 = pts[max(i - 1, 0)], pts[i]
@@ -65,11 +55,6 @@ def _catmull_rom(cr, pts):
 
 
 def panel_path(cr, rect, r, lift, segments=28):
-    """The single closed outline used for clip, fill, rim and shadow.
-
-    The top corner arcs ride up with the bulge at their tangent point so the
-    outline stays continuous when the crest reaches a corner.
-    """
     x, y, w, h = rect.x, rect.y, rect.w, rect.h
     r = min(r, h / 2, w / 2)
     pts = top_edge_points(rect, r, lift, segments)
@@ -97,10 +82,6 @@ def rounded_rect(cr, rect, r):
 
 
 def layout_slots(n_pinned, n_running, icon_w, gap, pad, group_gap):
-    """Slot offsets relative to the panel's left edge, and the panel width.
-
-    Running-but-unpinned apps follow the pinned ones after an extra gap.
-    """
     offsets, x = [], pad
     for i in range(n_pinned + n_running):
         if i == n_pinned and n_pinned:
@@ -112,8 +93,6 @@ def layout_slots(n_pinned, n_running, icon_w, gap, pad, group_gap):
 
 
 def _reusing_paths(build):
-    """Wrap a `build(cr, inset)` so each inset's path is built once and then
-    replayed: one frame asks for the same outline several times."""
     paths = {}
 
     def shape(cr, inset):
@@ -128,14 +107,9 @@ def _reusing_paths(build):
 
 
 def panel_shape(rect, r, lift, segments=28):
-    """`shape(cr, inset)` for the panel outline shrunk by `inset`. The crest
-    lift stays the same at every inset: for a gentle gaussian that is a close
-    match to a true offset curve."""
-    # Deeper insets are covered by the layers above them: half the samples do.
     return _reusing_paths(lambda cr, d: panel_path(cr, rect.inset(d), max(r - d, 0), lift,
                                                    segments if d < 2 else max(8, segments // 2)))
 
 
 def rounded_shape(rect, r):
-    """`shape(cr, inset)` for a rounded rect shrunk by `inset`."""
     return _reusing_paths(lambda cr, d: rounded_rect(cr, rect.inset(d), max(r - d, 0)))

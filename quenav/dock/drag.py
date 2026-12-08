@@ -1,5 +1,3 @@
-"""Press / drag-to-reorder state. Only pinned icons can be dragged, and only
-among themselves."""
 from dataclasses import dataclass
 
 DRAG_THRESHOLD = 6
@@ -18,14 +16,13 @@ class Press:
 @dataclass
 class Drag:
     item: object
-    grab_dx: float  # pointer offset from the icon's left edge
+    grab_dx: float
     index: int
 
     def move(self, x):
         self.item.float_x = x - self.grab_dx
 
     def arrange(self, pinned):
-        """`pinned` with the dragged item moved to its current drop slot."""
         order = [it for it in pinned if it is not self.item]
         order.insert(self.index, self.item)
         return order

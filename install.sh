@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Installs a launcher, an autostart entry and the app icon for Quenav,
-# pointing at this checkout.
-#   ./install.sh            install
-#   ./install.sh --remove   uninstall
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,7 +30,6 @@ for size in "${SIZES[@]}"; do
 done
 refresh_icon_cache
 
-# Exec quoting: the path may contain spaces.
 sed "s|@EXEC@|python3 \"$ROOT/main.py\"|" "$ROOT/data/quenav.desktop.in" > "$APPS/quenav.desktop"
 cp "$APPS/quenav.desktop" "$AUTOSTART/quenav.desktop"
 chmod +x "$ROOT/main.py"

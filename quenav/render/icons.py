@@ -1,4 +1,3 @@
-"""Icon surfaces and accent colours for dock items."""
 import colorsys
 import os
 
@@ -15,8 +14,6 @@ def parse_color(text):
 
 
 def _pixel_weights(pb):
-    """Yield (r, g, b, weight) for a 16×16 thumbnail; saturated, opaque and
-    bright pixels weigh more."""
     small = pb.scale_simple(16, 16, GdkPixbuf.InterpType.BILINEAR)
     if not small.get_has_alpha():
         small = small.add_alpha(False, 0, 0, 0)
@@ -36,7 +33,6 @@ def accent_from_pixbuf(pb):
     if not total:
         return None
     r, g, b = (sum(p[c] * p[3] for p in pixels) / total for c in range(3))
-    # Lift dull averages so the running indicator stays visible on glass.
     h, s, v = colorsys.rgb_to_hsv(r, g, b)
     return colorsys.hsv_to_rgb(h, min(1.0, s * 1.15), max(v, 0.75))
 
@@ -93,8 +89,6 @@ def _glyph_surface(text, size, scale, rgb):
 
 
 def load_icon(entry, fallback_pixbuf, size, scale):
-    """(surface, accent rgb) for an entry; falls back to the window's own icon,
-    then to a glyph (the entry's 1–2 char icon, or its initial)."""
     pb = _entry_pixbuf(entry, size, scale)
     if pb is None and fallback_pixbuf is not None:
         pb = fallback_pixbuf.scale_simple(size * scale, size * scale, GdkPixbuf.InterpType.BILINEAR)

@@ -1,8 +1,3 @@
-"""User settings and the persisted app list (~/.config/quenav/config.json).
-
-Only settings that differ from the defaults are written, so improving a
-default in a new version reaches users who never touched that setting.
-"""
 import json
 import os
 from dataclasses import asdict, dataclass, fields
@@ -15,7 +10,6 @@ DEFAULT_PATH = os.path.join(
     "quenav", "config.json",
 )
 
-# Seed for the very first run only: whichever of these are installed get pinned.
 FIRST_RUN_APPS = (
     "firefox.desktop", "google-chrome.desktop", "chromium.desktop",
     "nemo.desktop", "org.gnome.Nautilus.desktop",
@@ -24,8 +18,6 @@ FIRST_RUN_APPS = (
     "thunderbird.desktop", "libreoffice-writer.desktop",
 )
 
-# Version 1 wrote every setting, defaults included. Values still equal to
-# these were never chosen by the user and are dropped on load.
 _V1_DEFAULTS = {
     "icon_width": 44, "icon_height": 40, "icon_size": 34, "gap": 10,
     "padding": 20, "group_gap": 7, "height": 76, "radius": 18,
@@ -37,12 +29,12 @@ _V1_DEFAULTS = {
 
 @dataclass
 class DockSettings:
-    icon_width: int = 40       # slot size; the icon image itself is icon_size
+    icon_width: int = 40
     icon_height: int = 38
     icon_size: int = 32
     gap: int = 6
     padding: int = 12
-    group_gap: int = 6         # extra gap before running-but-unpinned apps
+    group_gap: int = 6
     height: int = 62
     radius: int = 22
     bulge_amplitude: float = 10
@@ -51,11 +43,8 @@ class DockSettings:
     bottom_margin: int = 10
     reveal_distance: int = 150
     slide_duration: int = 340
-    # "auto": capture + blur the desktop on X11, trust the compositor on Wayland.
-    # "compositor": the compositor blurs (picom/KWin rules); we only draw glass.
-    # "capture": always capture the desktop and blur it ourselves.
     blur: str = "auto"
-    monitor: object = "primary"  # "primary" or a monitor index
+    monitor: object = "primary"
 
     @classmethod
     def from_json(cls, raw):
@@ -77,8 +66,6 @@ class ConfigStore:
         else:
             self._seed()
             self.save()
-
-    # ---- persistence
 
     def _load(self):
         with open(self.path, encoding="utf-8") as f:
@@ -112,8 +99,6 @@ class ConfigStore:
             json.dump(data, f, indent=2, ensure_ascii=False)
         os.replace(tmp, self.path)
 
-    # ---- app list
-
     def get(self, app_id):
         return next((a for a in self.apps if a.id == app_id), None)
 
@@ -121,6 +106,5 @@ class ConfigStore:
         return [a for a in self.apps if a.pinned]
 
     def set_pinned_order(self, ids):
-        """Pinned entries in `ids` order first, everything else after."""
         rank = {app_id: i for i, app_id in enumerate(ids)}
         self.apps.sort(key=lambda a: rank.get(a.id, len(rank)))

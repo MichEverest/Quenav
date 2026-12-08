@@ -1,4 +1,3 @@
-"""Building AppEntry objects from installed .desktop files."""
 from gi.repository import Gio, GLib
 
 from .entry import AppEntry, slugify
@@ -7,7 +6,7 @@ from .entry import AppEntry, slugify
 def app_info(desktop_id):
     try:
         return Gio.DesktopAppInfo.new(desktop_id)
-    except TypeError:  # PyGObject raises when the constructor returns NULL
+    except TypeError:
         return None
 
 
@@ -21,7 +20,6 @@ def _icon_name(gicon):
 
 def _id_from_desktop(desktop_id):
     base = desktop_id.removesuffix(".desktop")
-    # Reverse-DNS ids (org.gnome.Terminal) keep only their last component.
     return slugify(base.rsplit(".", 1)[-1] if base.count(".") >= 2 else base)
 
 
@@ -41,7 +39,6 @@ def entry_from_desktop(desktop_id, pinned=False):
 
 
 def _search_desktop_id(key, window_keys):
-    """Top-ranked search hit whose WM class or file name matches the window."""
     hits = Gio.DesktopAppInfo.search(key) or []
     for desktop_id in hits[0] if hits else []:
         info = app_info(desktop_id)
@@ -61,7 +58,6 @@ def _cmdline_of(pid):
 
 
 def guess_entry(group):
-    """Best-effort AppEntry for a running app that is not in the config."""
     for key in sorted(group.keys):
         desktop_id = f"{key}.desktop" if app_info(f"{key}.desktop") else _search_desktop_id(key, group.keys)
         entry = entry_from_desktop(desktop_id) if desktop_id else None

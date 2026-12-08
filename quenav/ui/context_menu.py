@@ -1,4 +1,3 @@
-"""Floating right-click menu, drawn as a pane of liquid glass."""
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -21,7 +20,7 @@ ANCHOR_GAP = 10
 @dataclass
 class MenuItem:
     label: Optional[str] = None
-    action: Optional[Callable] = None  # called with the event timestamp
+    action: Optional[Callable] = None
     danger: bool = False
 
     @property
@@ -77,14 +76,10 @@ class ContextMenu(Gtk.Window):
                 widths.append(layout.get_pixel_size()[0] + 2 * PAD + 28)
         return max(widths)
 
-    # ---- showing and closing
-
     def popup_at(self, anchor_x, anchor_y, monitor):
-        """Centre on anchor_x, just above anchor_y, kept inside `monitor`."""
         lo, hi = monitor.x + SCREEN_MARGIN, monitor.x + monitor.width - self.width - SCREEN_MARGIN
         x = int(max(lo, min(anchor_x - self.width / 2, hi)))
         y = int(anchor_y - self.height - ANCHOR_GAP)
-        # Not mapped yet, so the root window shows exactly what we will cover.
         self.backdrop.capture(x, y, Rect(0, 0, self.width, self.height), self.get_scale_factor())
         self.move(x, y)
         self.show_all()
@@ -100,8 +95,6 @@ class ContextMenu(Gtk.Window):
             Gdk.Display.get_default().get_default_seat().ungrab()
         self.destroy()
         self.on_closed()
-
-    # ---- events
 
     def _inside(self, ev):
         return 0 <= ev.x < self.width and 0 <= ev.y < self.height
@@ -124,7 +117,7 @@ class ContextMenu(Gtk.Window):
             self.queue_draw()
 
     def _leave(self, _w, _ev):
-        if not self._grabbed:  # without a grab we cannot see outside clicks
+        if not self._grabbed:
             self.close_menu()
 
     def _press(self, _w, ev):
@@ -145,8 +138,6 @@ class ContextMenu(Gtk.Window):
         if ev.keyval == Gdk.KEY_Escape:
             self.close_menu()
         return True
-
-    # ---- drawing
 
     def _draw(self, _w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE)

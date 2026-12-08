@@ -8,12 +8,6 @@ def slugify(text):
 
 @dataclass
 class AppEntry:
-    """An app the dock knows about: pinned, or remembered from a past run.
-
-    `icon` may be a file path, a theme icon name or a 1–2 character glyph.
-    `wm_class` lists extra window classes that belong to this app.
-    """
-
     id: str
     name: str
     command: str = ""

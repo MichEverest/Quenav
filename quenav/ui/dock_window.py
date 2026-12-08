@@ -1,4 +1,3 @@
-"""The dock window: wires model, layout, painter and input together."""
 import cairo
 from gi.repository import Gdk, GLib, Gtk
 
@@ -17,10 +16,10 @@ from ..system.windows import make_tracker
 from .autohide import EdgeStripAutoHide, PointerZoneAutoHide
 from .context_menu import SEPARATOR, ContextMenu, MenuItem
 
-REDRAW_MARGIN = 80    # px beside the panel that tooltips and the shadow reach
-CAPTURE_MARGIN = 140  # backdrop captured beyond the panel: room for lensing and growth
-WARMUP_GAP_MS = 24    # spacing of cache-building jobs, so they never pile into one frame
-BACKDROP_MAX_AGE_MS = 1500  # older captures are refreshed before revealing
+REDRAW_MARGIN = 80
+CAPTURE_MARGIN = 140
+WARMUP_GAP_MS = 24
+BACKDROP_MAX_AGE_MS = 1500
 MOVE_MS = 220
 HOVER_MS = 150
 CREST_IN_MS, CREST_OUT_MS = 220, 260
@@ -48,8 +47,6 @@ class DockWindow(Gtk.Window):
         self._connect_signals()
         self._place()
         self._on_windows_changed()
-
-    # ---------------------------------------------------------------- setup
 
     def _configure_window(self):
         screen = self.get_screen()
@@ -84,8 +81,6 @@ class DockWindow(Gtk.Window):
     def _captures_backdrop(self):
         mode = self.settings.blur
         if mode == "auto":
-            # Root-window capture only exists on X11; on Wayland only the
-            # compositor can see what is behind us.
             return display.is_x11() and not self.layer_shell
         return mode == "capture"
 
@@ -106,13 +101,11 @@ class DockWindow(Gtk.Window):
         self._update_input_region()
         self.queue_draw()
 
-    # ---------------------------------------------------------------- items
-
     def _on_windows_changed(self):
         self.model.refresh()
         self._load_icons()
         self._relayout()
-        self._schedule_warmup()  # tooltips for newly opened apps
+        self._schedule_warmup()
 
     def _load_icons(self, reload=False):
         size, scale = self.settings.icon_size, self.get_scale_factor()
@@ -140,23 +133,18 @@ class DockWindow(Gtk.Window):
         self._update_input_region()
         self._invalidate()
 
-    # ------------------------------------------------------------ auto-hide
-
     @property
     def busy(self):
-        """Something is mid-interaction; the dock must not hide under it."""
         return bool(self.menu or self.drag or self.press)
 
     def prepare_reveal(self):
-        """The pointer is approaching: refresh the backdrop now, while the dock
-        is still hidden, so reveal() can start sliding on the very next frame."""
         if self._backdrop_stale():
             self._capture_backdrop()
 
     def reveal(self):
         if self.revealed:
             return
-        if self._backdrop_stale():  # pointer arrived too fast for prepare_reveal()
+        if self._backdrop_stale():
             self._capture_backdrop()
         self.revealed = True
         self.layout.slide.to(0.0, self.settings.slide_duration, ease_out_back)
@@ -177,16 +165,13 @@ class DockWindow(Gtk.Window):
 
     def _backdrop_stale(self):
         if not (self.painter.use_backdrop and self.layout.hidden):
-            return False  # nothing to do, or the dock would capture itself
+            return False
         rect = self.backdrop.rect
         band = self._capture_band()
         covers = rect is not None and rect.x <= band[0] and rect.right >= band[1]
         return not covers or self.backdrop.age_ms() > BACKDROP_MAX_AGE_MS
 
     def _capture_backdrop(self):
-        """Grab what is behind the dock. Only called while the dock is slid
-        away, when our window is fully transparent and cannot capture itself.
-        Without a compositor the whole window is captured to fake transparency."""
         geo = self.monitor_geometry
         x0, x1 = self._capture_band()
         rect = Rect(x0, 0, x1 - x0, self.layout.height)
@@ -195,8 +180,6 @@ class DockWindow(Gtk.Window):
         self._schedule_warmup()
 
     def _schedule_warmup(self):
-        """Rebuild render caches for the new backdrop in the background, one
-        small job at a time, so none of it lands inside an animation frame."""
         if self._warmup is None:
             GLib.timeout_add(WARMUP_GAP_MS, self._warmup_step, priority=GLib.PRIORITY_LOW)
         self._warmup = iter(self.painter.warmup_jobs(list(self.model.items)))
@@ -218,8 +201,6 @@ class DockWindow(Gtk.Window):
         else:
             region = self.autohide.hidden_region()
         self.input_shape_combine_region(region)
-
-    # --------------------------------------------------------------- events
 
     def _on_motion(self, _w, ev):
         self.autohide.pointer_entered()
@@ -273,8 +254,6 @@ class DockWindow(Gtk.Window):
         self._set_hover(self.layout.item_at(ev.x, self.model.items))
         return True
 
-    # ----------------------------------------------------------------- drag
-
     def _start_drag(self):
         item = self.press.item
         pinned, _ = self.model.split()
@@ -296,8 +275,6 @@ class DockWindow(Gtk.Window):
         self.drag = None
         self.model.reorder(pinned)
         self._relayout()
-
-    # -------------------------------------------------------------- actions
 
     def _activate(self, item, timestamp):
         item.punch_now()
@@ -334,10 +311,7 @@ class DockWindow(Gtk.Window):
         self._update_input_region()
         self.autohide.pointer_left()
 
-    # -------------------------------------------------------------- drawing
-
     def _invalidate(self):
-        """Redraw the band the panel occupies now, unioned with last frame's."""
         band = self.layout.band(REDRAW_MARGIN)
         if self.drag:
             x = self.drag.item.float_x
@@ -350,7 +324,7 @@ class DockWindow(Gtk.Window):
     def _on_draw(self, _w, cr):
         frame = self.framebuffer.begin(cr, self.get_scale_factor())
         if not self.composited:
-            self.backdrop.paint_raw(frame)  # no alpha channel: fake transparency
+            self.backdrop.paint_raw(frame)
         self.painter.paint(frame, self.model.items, tooltips=not self.drag)
         self.framebuffer.blit(cr)
         return True

@@ -1,4 +1,3 @@
-"""Easing curves, tweens, and an animator that only ticks while something moves."""
 import math
 
 from gi.repository import GLib
@@ -17,7 +16,6 @@ def ease_out_cubic(t):
 
 
 def ease_out_back(t, s=1.25):
-    """Ease-out with a light overshoot (s≈1.25 gives a ~4% bounce)."""
     t -= 1.0
     return t * t * ((s + 1.0) * t + s) + 1.0
 
@@ -26,7 +24,6 @@ _PUNCH_KEYS = ((0.0, 1.0), (0.3, 0.84), (0.65, 1.16), (1.0, 1.0))
 
 
 def punch_scale(p):
-    """Keyframes 1 → 0.84 → 1.16 → 1 over p in [0, 1], cosine-smoothed."""
     for (p0, v0), (p1, v1) in zip(_PUNCH_KEYS, _PUNCH_KEYS[1:]):
         if p <= p1:
             k = 0.5 - 0.5 * math.cos(math.pi * (p - p0) / (p1 - p0))
@@ -63,7 +60,6 @@ class Tween:
         self.to(target, duration, ease)
 
     def step(self, t):
-        """Advance to time t; returns True while still animating."""
         p = (t - self.t0) / self.duration if self.duration > 0 else 1.0
         if p >= 1.0:
             self.value = self.target
@@ -73,13 +69,6 @@ class Tween:
 
 
 class Follow:
-    """Chases a moving target with exponential smoothing.
-
-    Pointer motion events arrive at irregular intervals; feeding them straight
-    to the crest makes it step. Easing toward the latest position on every
-    frame makes it glide, independent of frame rate and without overshoot.
-    """
-
     __slots__ = ("_animator", "value", "target", "tau", "_last")
     SETTLE = 0.05
 
@@ -102,18 +91,12 @@ class Follow:
         self.value += (self.target - self.value) * (1.0 - math.exp(-max(dt, 0.0) / self.tau))
         if abs(self.target - self.value) < self.SETTLE:
             self.value = self.target
-            self._last = None  # next chase starts from a fresh frame interval
+            self._last = None
             return False
         return True
 
 
 class Animator:
-    """Steps active tweens from a widget's frame clock.
-
-    The tick callback is only installed while at least one tween is moving,
-    so an idle dock costs no CPU.
-    """
-
     def __init__(self, widget, on_frame, on_idle=None):
         self._widget = widget
         self._on_frame = on_frame
@@ -138,8 +121,6 @@ class Animator:
             self._widget.add_tick_callback(self._tick)
 
     def _tick(self, _widget, clock):
-        # Frame time, not wall time: every tween advances by exactly one
-        # presented frame, so motion stays even when a frame runs late.
         t = clock.get_frame_time() / 1000.0
         self._active = {tw for tw in self._active if tw.step(t)}
         self._on_frame()

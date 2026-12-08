@@ -1,4 +1,3 @@
-"""Display-server specifics: X11 vs Wayland, layer-shell, monitors, pointer."""
 import gi
 from gi.repository import Gdk
 
@@ -26,11 +25,6 @@ def layer_shell_supported():
 
 
 def init_layer_shell(window):
-    """Make `window` a bottom-anchored layer surface (wlroots/KDE Wayland):
-    above normal windows, never focused, on every workspace, reserving no
-    space. Must run before the window is realized. Returns False where
-    unsupported, e.g. on X11, where the caller falls back to a DOCK-type,
-    keep-above, sticky toplevel positioned by hand."""
     if not layer_shell_supported():
         return False
     ls = GtkLayerShell
@@ -66,6 +60,5 @@ def pointer_position():
 
 
 def window_origin(gdk_window):
-    """Root coordinates of a GdkWindow (get_origin's tuple shape varies)."""
     origin = gdk_window.get_origin()
     return origin[-2], origin[-1]
